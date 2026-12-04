@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { Github, Linkedin, Send, CheckCircle, AlertCircle, ArrowRight, ArrowUpRight, Hammer } from "lucide-react";
+import { CloudRain, Github, Linkedin, Send, CheckCircle, AlertCircle, ArrowRight, ArrowUpRight, Hammer } from "lucide-react";
 import profilePhoto from "@assets/profile-photo-C9nmBW5u_1782931675382.jpg";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 /* ── Content ─────────────────────────────────────────────────────── */
 
@@ -194,6 +194,86 @@ function ContactForm() {
   );
 }
 
+/* ── Rain ────────────────────────────────────────────────────────── */
+
+function Rain({ count = 90 }: { count?: number }) {
+  const drops = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        left: Math.random() * 100,
+        delay: Math.random() * -12,
+        duration: 0.9 + Math.random() * 1.4,
+        height: 40 + Math.random() * 70,
+        opacity: 0.08 + Math.random() * 0.22,
+        key: i,
+      })),
+    [count],
+  );
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden rain" aria-hidden="true">
+      {drops.map((d) => (
+        <span
+          key={d.key}
+          className="raindrop"
+          style={{
+            left: `${d.left}%`,
+            height: `${d.height}px`,
+            opacity: d.opacity,
+            animationDuration: `${d.duration}s`,
+            animationDelay: `${d.delay}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* Soft rain sound made in the browser: filtered noise, no audio files. */
+function useRainSound() {
+  const ctxRef = useRef<AudioContext | null>(null);
+  const gainRef = useRef<GainNode | null>(null);
+  const [on, setOn] = useState(false);
+
+  useEffect(() => () => { ctxRef.current?.close(); }, []);
+
+  function toggle() {
+    if (!ctxRef.current) {
+      const ctx = new AudioContext();
+      const len = ctx.sampleRate * 4;
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const data = buf.getChannelData(c);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.04 * white) / 1.04; // brown-ish noise
+          data[i] = last * 3 + white * 0.08; // plus a little patter
+        }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 2400;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(lp).connect(gain).connect(ctx.destination);
+      src.start();
+      ctxRef.current = ctx;
+      gainRef.current = gain;
+    }
+    const ctx = ctxRef.current!;
+    const g = gainRef.current!.gain;
+    ctx.resume();
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setTargetAtTime(on ? 0 : 0.35, ctx.currentTime, 0.6);
+    setOn(!on);
+  }
+
+  return { on, toggle };
+}
+
 /* ── Layout helpers ──────────────────────────────────────────────── */
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
@@ -214,7 +294,7 @@ function Track({ n, title, id, children }: { n: string; title: string; id: strin
   return (
     <section id={id} className="scroll-mt-16 grid md:grid-cols-[9rem_1fr] gap-6 md:gap-10" data-testid={`${id}-section`}>
       <Reveal className="md:sticky md:top-10 self-start flex md:flex-col items-baseline md:items-start gap-3">
-        <span className="font-mono text-5xl md:text-6xl font-bold text-primary/30 leading-none">{n}</span>
+        <span className="font-serif italic text-5xl md:text-6xl text-primary/40 leading-none">{n}</span>
         <span className="font-mono text-xs uppercase tracking-[0.25em] text-accent">{title}</span>
       </Reveal>
       <div className="flex flex-col gap-10 min-w-0">{children}</div>
@@ -228,13 +308,15 @@ const pill =
 /* ── Page ────────────────────────────────────────────────────────── */
 
 export default function Home() {
+  const rain = useRainSound();
   return (
     <div className="min-h-screen w-full relative selection:bg-accent selection:text-accent-foreground">
       {/* Stage lights */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-48 -left-40 w-[44rem] h-[44rem] rounded-full bg-primary/20 blur-[150px] drift" />
+        <div className="absolute -top-48 -left-40 w-[44rem] h-[44rem] rounded-full bg-primary/15 blur-[150px] drift" />
         <div className="absolute top-1/3 -right-56 w-[40rem] h-[40rem] rounded-full bg-accent/15 blur-[150px] drift-slow" />
       </div>
+      <Rain />
       {/* Film grain */}
       <div className="pointer-events-none fixed inset-0 opacity-[0.05] mix-blend-overlay grain" aria-hidden="true" />
 
@@ -267,21 +349,21 @@ export default function Home() {
             className="flex flex-col gap-8"
           >
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Brooklyn, NY <span className="text-accent mx-2">✦</span> Live and in person
+              Brooklyn, NY <span className="text-accent mx-2">☾</span> after dark
             </p>
 
-            <h1 className="text-[clamp(2.6rem,10.5vw,7.5rem)] md:text-[clamp(3rem,7.6vw,7.5rem)] font-black uppercase tracking-tighter leading-[0.85]" data-testid="hero-name">
+            <h1 className="text-[clamp(2.6rem,10.5vw,7.5rem)] md:text-[clamp(3rem,7.6vw,7.5rem)] font-serif font-medium tracking-tight leading-[0.9]" data-testid="hero-name">
               Heidi<br />
-              <span className="whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">Williams&#8209;Foy</span>
+              <span className="whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-accent via-[hsl(15_70%_75%)] to-primary">Williams&#8209;Foy</span>
             </h1>
 
             <p className="font-mono text-sm md:text-base uppercase tracking-[0.25em] flex flex-wrap gap-x-4 gap-y-1">
-              <span>Solutions</span><span className="text-accent">✦</span>
-              <span>Strategy</span><span className="text-accent">✦</span>
+              <span>Solutions</span><span className="text-accent">✧</span>
+              <span>Strategy</span><span className="text-accent">✧</span>
               <span>Agentic AI</span>
             </p>
 
-            <p className="text-3xl md:text-5xl font-bold leading-[1.05] tracking-tight max-w-2xl" data-testid="hero-tagline">
+            <p className="font-serif text-3xl md:text-5xl font-normal italic leading-[1.1] tracking-tight max-w-2xl" data-testid="hero-tagline">
               Better systems.<br />
               <span className="text-muted-foreground">Fairer outcomes.</span>
             </p>
@@ -312,7 +394,7 @@ export default function Home() {
             <img
               src={profilePhoto}
               alt="Heidi Williams-Foy"
-              className="relative w-full aspect-[4/5] object-cover rounded-[1.5rem] grayscale contrast-110"
+              className="relative w-full aspect-[4/5] object-cover rounded-[1.5rem] grayscale-[60%] sepia-[25%] brightness-90 contrast-95"
               data-testid="hero-photo"
             />
           </motion.div>
@@ -320,13 +402,13 @@ export default function Home() {
 
         {/* ── CLIENT STRIP ─────────────────────────────────────────── */}
         <section className="-mt-16 md:-mt-28 border-y border-white/10 py-5 overflow-hidden marquee-container" aria-label="Brands I've worked with">
-          <div className="marquee-track font-black uppercase text-2xl md:text-3xl tracking-tight text-white/25">
+          <div className="marquee-track font-serif italic text-2xl md:text-3xl text-foreground/35">
             {[0, 1].map((k) => (
               <span key={k} className="inline-flex items-center" aria-hidden={k === 1}>
                 {clients.map((c) => (
                   <span key={c} className="inline-flex items-center">
                     <span className="hover:text-foreground transition-colors">{c}</span>
-                    <span className="text-accent/60 text-lg mx-6">✦</span>
+                    <span className="text-accent/60 text-lg mx-6">✧</span>
                   </span>
                 ))}
               </span>
@@ -337,10 +419,10 @@ export default function Home() {
         {/* ── 01 JOBSOXO ───────────────────────────────────────────── */}
         <Track n="01" title="Now building" id="jobsoxo">
           <Reveal>
-            <h2 className="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]">
+            <h2 className="text-5xl md:text-7xl font-serif font-medium tracking-tight leading-[0.95]">
               JobsOxo
             </h2>
-            <p className="mt-5 text-2xl md:text-3xl font-bold leading-snug max-w-2xl">
+            <p className="mt-5 font-serif text-2xl md:text-3xl font-normal leading-snug max-w-2xl">
               Small contractors do the work, then wait weeks to get paid. JobsOxo fixes the part after the job.
             </p>
           </Reveal>
@@ -374,16 +456,16 @@ export default function Home() {
         {/* ── 02 WORK ──────────────────────────────────────────────── */}
         <Track n="02" title="The work" id="work">
           <Reveal>
-            <p className="text-3xl md:text-5xl font-bold leading-[1.1] tracking-tight max-w-3xl">
+            <p className="font-serif text-3xl md:text-5xl font-normal leading-[1.15] tracking-tight max-w-3xl">
               Ten years making the tech behind big brands{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">actually work.</span>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-[hsl(15_70%_75%)] to-primary">actually work.</span>
             </p>
           </Reveal>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-2xl overflow-hidden">
             {stats.map((s, i) => (
               <Reveal key={s.value + s.label} delay={i * 0.06} className="bg-background p-6 flex flex-col gap-2">
-                <span className="text-4xl md:text-5xl font-black text-primary">{s.value}</span>
+                <span className="font-serif text-4xl md:text-5xl font-medium text-accent">{s.value}</span>
                 <span className="text-sm text-muted-foreground leading-snug">{s.label}</span>
               </Reveal>
             ))}
@@ -406,7 +488,7 @@ export default function Home() {
               const inner = (
                 <>
                   <div className="flex items-start justify-between gap-4">
-                    <h3 className="text-2xl font-bold leading-tight">{p.name}</h3>
+                    <h3 className="font-serif text-2xl font-medium leading-tight">{p.name}</h3>
                     {p.href && <ArrowUpRight className="w-5 h-5 shrink-0 text-muted-foreground group-hover:text-accent transition-colors" />}
                   </div>
                   <p className="text-muted-foreground leading-relaxed">{p.body}</p>
@@ -431,7 +513,7 @@ export default function Home() {
         {/* ── 04 LAB ───────────────────────────────────────────────── */}
         <Track n="04" title="In the lab" id="lab">
           <Reveal>
-            <p className="text-2xl md:text-3xl font-bold leading-snug max-w-2xl">
+            <p className="font-serif text-2xl md:text-3xl font-normal leading-snug max-w-2xl">
               Questions I can't stop poking at.
             </p>
           </Reveal>
@@ -440,7 +522,7 @@ export default function Home() {
               <Reveal key={idea.q} delay={i * 0.05}>
                 <li className="group grid grid-cols-[2.5rem_1fr] md:grid-cols-[3rem_1fr_auto] items-baseline gap-x-4 gap-y-1 py-6 border-b border-white/10">
                   <span className="font-mono text-sm text-primary/50">{String(i + 1).padStart(2, "0")}</span>
-                  <p className="text-xl md:text-2xl font-semibold leading-snug group-hover:text-accent transition-colors">{idea.q}</p>
+                  <p className="font-serif text-xl md:text-2xl font-normal leading-snug group-hover:text-accent transition-colors">{idea.q}</p>
                   <span className="col-start-2 md:col-start-3 font-mono text-[0.7rem] uppercase tracking-widest text-muted-foreground border border-white/15 rounded-full px-3 py-1 w-max">
                     {idea.status}
                   </span>
@@ -453,7 +535,7 @@ export default function Home() {
         {/* ── 05 CONTACT ───────────────────────────────────────────── */}
         <Track n="05" title="Say hi" id="contact">
           <Reveal>
-            <h2 className="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]">
+            <h2 className="text-5xl md:text-7xl font-serif font-medium tracking-tight leading-[0.95]">
               Let's make<br />something.
             </h2>
           </Reveal>
@@ -474,25 +556,36 @@ export default function Home() {
         </Track>
 
         <footer className="border-t border-white/10 pt-8 font-mono text-xs uppercase tracking-widest text-muted-foreground" data-testid="footer-section">
-          © {new Date().getFullYear()} Heidi Williams-Foy <span className="text-accent mx-2">✦</span> Brooklyn
+          © {new Date().getFullYear()} Heidi Williams-Foy <span className="text-accent mx-2">✧</span> Brooklyn
         </footer>
       </main>
 
-      {/* Now playing */}
-      <a
-        href={SOUNDCLOUD_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="fixed bottom-4 right-4 z-20 flex items-center gap-3 rounded-full border border-white/15 bg-background/80 backdrop-blur px-4 py-2 font-mono text-[0.7rem] uppercase tracking-widest text-muted-foreground hover:text-foreground hover:border-accent/60 transition-colors"
-        data-testid="now-playing"
-      >
-        <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
-          <span className="eq w-[3px] bg-accent" />
-          <span className="eq eq-2 w-[3px] bg-primary" />
-          <span className="eq eq-3 w-[3px] bg-accent" />
-        </span>
-        Now playing: Darius
-      </a>
+      {/* Now playing + rain sound */}
+      <div className="fixed bottom-4 right-4 z-20 flex items-center gap-2 font-mono text-[0.7rem] uppercase tracking-widest">
+        <button
+          type="button"
+          onClick={rain.toggle}
+          aria-pressed={rain.on}
+          className={`flex items-center gap-2 rounded-full border px-4 py-2 backdrop-blur transition-colors ${rain.on ? "border-primary/60 bg-primary/15 text-foreground" : "border-white/15 bg-background/70 text-muted-foreground hover:text-foreground"}`}
+          data-testid="rain-toggle"
+        >
+          <CloudRain className="w-3.5 h-3.5" /> Rain {rain.on ? "on" : "off"}
+        </button>
+        <a
+          href={SOUNDCLOUD_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-3 rounded-full border border-white/15 bg-background/70 backdrop-blur px-4 py-2 text-muted-foreground hover:text-foreground hover:border-accent/60 transition-colors"
+          data-testid="now-playing"
+        >
+          <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+            <span className="eq w-[3px] bg-accent" />
+            <span className="eq eq-2 w-[3px] bg-primary" />
+            <span className="eq eq-3 w-[3px] bg-accent" />
+          </span>
+          Darius
+        </a>
+      </div>
     </div>
   );
 }
