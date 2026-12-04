@@ -229,3 +229,38 @@
 .spin-slow-reverse {
   animation: spin-slow-reverse 24s linear infinite;
 }
+
+/* ── Site refresh: flyer details ───────────────────────────────── */
+.marquee-track {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: marquee-loop 40s linear infinite;
+}
+.marquee-container:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee-loop {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.eq { height: 40%; animation: eq 0.9s ease-in-out infinite alternate; }
+.eq-2 { animation-delay: 0.3s; }
+.eq-3 { animation-delay: 0.6s; }
+@keyframes eq {
+  from { height: 20%; }
+  to { height: 100%; }
+}
+
+.drift { animation: drift 22s ease-in-out infinite alternate; }
+.drift-slow { animation: drift 30s ease-in-out infinite alternate-reverse; }
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(6rem, 4rem) scale(1.15); }
+}
+
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track, .eq, .drift, .drift-slow { animation: none; }
+}
