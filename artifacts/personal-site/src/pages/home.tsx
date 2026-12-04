@@ -364,7 +364,7 @@ export default function Home() {
 
             <Reveal className="relative mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <p className="text-2xl md:text-3xl font-bold">
-                We're raising a friends-and-family round to get to launch.
+                Want to follow along or get involved? I'd love to talk.
               </p>
               <a
                 href="#contact"
