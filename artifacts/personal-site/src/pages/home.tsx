@@ -139,7 +139,7 @@ function ContactForm() {
           required
           maxLength={5000}
           rows={5}
-          placeholder="Hiring, investing in JobsOxo, or just saying hello?"
+          placeholder="Hiring, JobsOxo, or just saying hello?"
           disabled={locked}
           className={`${inputClass} resize-none`}
         />
@@ -495,7 +495,7 @@ export default function Home() {
           </SectionTitle>
           <Reveal className="grid md:grid-cols-[1fr_1.6fr] gap-10">
             <div className="flex flex-col gap-4 text-lg text-muted-foreground leading-relaxed">
-              <p>Whether you're hiring, investing or just curious, I'd like to hear from you.</p>
+              <p>Whether you're hiring, interested in JobsOxo or just curious, I'd like to hear from you.</p>
               <a href="https://www.linkedin.com/in/heidiwilliamsfoy/" target="_blank" rel="noreferrer"
                 className="flex items-center gap-2 text-foreground hover:text-primary transition-colors w-max">
                 <Linkedin className="w-4 h-4" /> LinkedIn
